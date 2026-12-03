@@ -16,6 +16,7 @@ file to return is a classic place to test for path traversal, so I
 intercepted that request in Burp Suite.
 
 ## How I exploited it
+![Burp Repeater showing /etc/passwd returned](Screenshot_2026-12-03_07-59-23.png)
 I changed `61.jpg` to `../../../etc/passwd`. Each `../` moves one
 directory up from the images folder, until it reaches the root
 directory. The server returned the contents of `/etc/passwd`

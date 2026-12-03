@@ -1,0 +1,40 @@
+# Lab: File path traversal, traversal sequences stripped non-recursively
+
+
+**Category:** Path traversal
+**Difficulty:** Practitioner
+
+## Vulnerability
+The app striped`../` sequences in the `filename` parameter, 
+this still does'nt totally stop traversal , because an attacker can manipulate the stripping and read any file the web server can access, such as
+`/etc/passwd`.
+
+## How I found it
+
+Product images were loaded through a request like
+`/image?filename=image9.png`. A parameter that tells the server
+which file to return is a good place to test for path traversal,
+so I intercepted that request in Burp Suite. I tested
+`../../../etc/passwd` and the server returned a 400 error, use url encoding, use an absolute path '/etc/passwd' which worked in the previous lab yet it stll return the 400 so the i got to
+app was stripping traversal sequences after multiple trals
+
+## How I exploited it
+Since `../` was blocked but the parameter still controlled the file
+path, I tried an absolute path instead. I changed `image9.png` to
+`/etc/passwd`, and the server returned the contents of the file
+instead of an image.
+
+This works because the app joins my input to a base images folder,
+and a path starting with `/` ignores that base folder.
+
+![Burp Repeater showing /etc/passwd returned](02-path-traversal-absolute-path-burp.png)
+
+## How to fix it
+- Validate user input before using it: allow only expected
+  filenames (for example, a whitelist of known image names).
+- Blocking `../` is not enough. Resolve the final path
+  (canonicalize it), then check that it still starts with the
+  images directory before reading the file. This stops both
+  relative and absolute paths.
+- Avoid passing user input to file system functions where possible,
+  for example by using IDs that map to files on the server side.

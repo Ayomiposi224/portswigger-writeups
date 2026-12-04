@@ -1,48 +1,40 @@
-# Lab: File path traversal, traversal sequences stripped with superfluous URL-decode
+# Lab: File path traversal, validation of start of path
 
 **Category:** Path traversal
 **Difficulty:** Practitioner
 
 ## Vulnerability
-The application blocks input containing path traversal sequences,
-then URL-decodes the input again before using it. That still doesn't
-solve the traversal problem, because the check runs before the final
-decode. An attacker can send a double-encoded string that passes the
-filter, and the second decode turns it into a traversal sequence.
+The application transmits the full file path via a request parameter
+and validates that the supplied path starts with the expected folder.
+Attackers can manipulate this defence by keeping the expected folder
+at the start and then levelling up to the root directory to access
+`/etc/passwd`.
 
 ## How I found it
 Product images were loaded through a request like
-`/image?filename=image9.png`. A parameter that tells the server
-which file to return is a good place to test for path traversal, so
-I intercepted that request in Burp Suite. I tested
-`../../../etc/passwd` and the server returned a 400 error. I tried
-`....//....//....//etc/passwd`, which failed here, then URL encoding,
-which also failed, and an absolute path `/etc/passwd`, which still
-returned 400. After multiple trials I decided to use URL encoding
-again, but with manipulation this time.
+`/image?filename=/var/www/images/image9.png`. From earlier
+discoveries, this is a good place to exploit, so I intercepted that
+request in Burp Suite. My first try worked here: I added
+`../../../etc/passwd` to the `/var/www/images/` directory, and I
+didn't need to try anything else.
 
 ## How I exploited it
-After multiple unsuccessful trials I used `hex(ord('/'))` in Python
-to confirm that `/` encodes to `%2f`. I added this to the file path,
-`..%2f..%2f..%2fetc/passwd`, which still didn't work. That was how
-I got to know the app might be decoding my input. So I double-encoded
-it and sent `..%252f..%252f..%252fetc/passwd`, which gave me access
-to the `/etc/passwd` file.
+The filename parameter carried the full path, so I knew the app was
+probably checking the start of it. For path traversal, the first
+manipulation I always try is `../../../etc/passwd`, added to the file
+path (concatenated), which worked on my first try.
 
-This works because the app decodes the input before filtering it.
-`%25` is the encoding of `%`, so the first decode turns `%252f` into
-`%2f`. The filter sees no `../`, so it lets the input through. Then
-the server decodes it a second time, and `%2f` becomes `/`, leaving
-`../../../etc/passwd`, which the app uses to read the file.
+This works because the app tries to prevent traversal by making sure
+the file input starts with a specific directory. I levelled up the
+directory with `..`, which moves up the file system. I used
+`/var/www/images/../../../etc/passwd`, which moves up to the root
+directory, and then I could access the `/etc/passwd` file.
 
 ![Burp Repeater showing /etc/passwd returned](Screenshot_2026-12-04_18-29-59.png)
 
 ## How to fix it
 - Validate user input before using it: allow only expected
   filenames (for example, a whitelist of known image names).
-- Decode the input only once, and run the validation on the final
-  decoded value, not on an intermediate one.
-- Resolve the final path (canonicalize it), then check that it still
-  starts with the images directory before reading the file.
-- Avoid passing user input to file system functions where possible,
-  for example by using IDs that map to files on the server side.
+- Checking the start of a string is not enough. Resolve the final path
+  (canonicalize it), then check that the resolved path still starts
+  with the images

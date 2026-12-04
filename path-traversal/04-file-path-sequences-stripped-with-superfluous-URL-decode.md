@@ -35,7 +35,7 @@ This works because the app decodes the input before filtering it.
 the server decodes it a second time, and `%2f` becomes `/`, leaving
 `../../../etc/passwd`, which the app uses to read the file.
 
-![Burp Repeater showing /etc/passwd returned](04-path-traversal-double-encoding-burp.png)
+![Burp Repeater showing /etc/passwd returned](Screenshot_2026-12-04_18-08-21.pnp)
 
 ## How to fix it
 - Validate user input before using it: allow only expected

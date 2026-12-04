@@ -35,6 +35,7 @@ root and returns the content of the `/etc/passwd` file.
 
 ![Burp Repeater showing /etc/passwd returned](Screenshot_2026-12-04_14-31-56.png)
 
+
 ## How to fix it
 - Validate user input before using it: allow only expected
   filenames (for example, a whitelist of known image names).

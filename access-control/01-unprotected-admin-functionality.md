@@ -26,7 +26,7 @@ page, and went ahead to delete the user `carlos`.
 This works because the admin page was only hidden, not protected.
 The server serves it to anyone who requests the URL.
 
-![Burp showing the admin panel response](01-access-control-unprotected-admin-burp.png)
+![Burp showing the admin panel response](Screenshot_2026-12-05_02-24-38.png)
 
 ## How to fix it
 - Enforce access control on the server: check that the user is

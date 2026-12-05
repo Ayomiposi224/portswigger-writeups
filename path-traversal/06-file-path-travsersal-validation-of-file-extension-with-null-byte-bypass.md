@@ -30,7 +30,7 @@ The server then decodes `%00` into a null byte, and the file system
 treats it as the end of the name, so `.jpg` is ignored and the
 request for `../../../etc/passwd` is processed.
 
-![Burp Repeater showing /etc/passwd returned](06-path-traversal-null-byte-burp.png)
+![Burp Repeater showing /etc/passwd returned](Screenshot_2026-12-05_01-20-15.png)
 
 ## How to fix it
 - Validate user input before using it: allow only expected

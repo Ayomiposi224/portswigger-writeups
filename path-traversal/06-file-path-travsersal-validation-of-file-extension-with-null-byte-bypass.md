@@ -1,42 +1,44 @@
-# Lab: File path traversal, validation of start of path
+# Lab: File path traversal, validation of file extension with null byte bypass
 
 **Category:** Path traversal
 **Difficulty:** Practitioner
 
 ## Vulnerability
-The application transmits the full file path via a request parameter
-and validates that the supplied path starts with the expected folder.
-Attackers can manipulate this defence by keeping the expected folder
-at the start and then levelling up to the root directory to access
-`/etc/passwd`.
+The application validates that the supplied filename ends with the
+expected file extension. Attackers can manipulate this defence by
+adding a null byte (`%00`) followed by the expected extension to the
+end of a traversal path. The check sees the right ending, but the
+file system treats the null byte as the end of the filename.
 
 ## How I found it
 Product images were loaded through a request like
-`/image?filename=/var/www/images/image9.png`. From earlier
-discoveries, this is a good place to exploit, so I intercepted that
-request in Burp Suite. My first try worked here: I added
-`../../../etc/passwd` to the `/var/www/images/` directory, and I
-didn't need to try anything else.
+`/image?filename=image9.jpg`. From earlier discoveries, this is a
+good place to exploit, so I intercepted that request in Burp Suite.
+I tried a few manipulations, which were unsuccessful.
 
 ## How I exploited it
-The filename parameter carried the full path, so I knew the app was
-probably checking the start of it. For path traversal, the first
-manipulation I always try is `../../../etc/passwd`, added to the file
-path (concatenated), which worked on my first try.
+The filename parameter carried just the image name. The first thing
+that came to my head was a direct `../../../etc/passwd` as in lab 1,
+but it didn't work. That suggested the app was checking the file
+extension, so I focused on the end of the string and used a null
+byte, which made the filename look like
+`../../../etc/passwd%00.jpg`.
 
-This works because the app tries to prevent traversal by making sure
-the file input starts with a specific directory. I levelled up the
-directory with `..`, which moves up the file system. I used
-`/var/www/images/../../../etc/passwd`, which moves up to the root
-directory, and then I could access the `/etc/passwd` file.
+This works because the app checks that the provided file ends with
+the extension `.jpg`. Adding `%00.jpg` to the end passes that check.
+The server then decodes `%00` into a null byte, and the file system
+treats it as the end of the name, so `.jpg` is ignored and the
+request for `../../../etc/passwd` is processed.
 
-![Burp Repeater showing /etc/passwd returned](05-path-traversal-start-of-path-burp.png)
+![Burp Repeater showing /etc/passwd returned](06-path-traversal-null-byte-burp.png)
 
 ## How to fix it
 - Validate user input before using it: allow only expected
   filenames (for example, a whitelist of known image names).
-- Checking the start of a string is not enough. Resolve the final path
-  (canonicalize it), then check that the resolved path still starts
-  with the images directory before reading the file.
+- Reject input containing null bytes, and don't rely on the file
+  extension as the only check.
+- Resolve the final path (canonicalize it), then check that the
+  resolved path still starts with the images directory before
+  reading the file.
 - Avoid passing user input to file system functions where possible,
   for example by using IDs that map to files on the server side.
